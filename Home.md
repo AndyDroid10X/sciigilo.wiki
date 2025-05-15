@@ -68,11 +68,12 @@ classDiagram
 
 ```mermaid
 flowchart TD
-    A[MetricsCollector] -->|Raw Metrics| B[DataStorage]
-    B -->|Stored Metrics| C[Watchtower]
-    C -->|Alert Notifications| D[WebAPI]
+    A[Metrics Collector] -->|Raw Metrics| B[Data Storage]
+    B -->|Stored Metrics| C["Watchtower (Alert Engine)"]
+    D[Web Server] --> |Fetch data| B
     E[(SQLite DB)] <-->|Read/Write| B
-    F[ConfigLoader] --> C
+    F[Config Manager] --> C
+
 ```
 
 ---
