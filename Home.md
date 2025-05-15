@@ -38,13 +38,17 @@ classDiagram
     }
     
     class DataStorage {
-        +store_metric(Metric)
-        +get_metrics(TimeRange)
+        +connect(SQLite Path)
+        +execute_query(Query)
     }
     
-    class AlertSystem {
-        +check_rules(Metric)
-        +create_alert(Rule, Value)
+    class Watchtower {
+        +monitor_alerts()
+    }
+
+    class Configs {
+        +load_env()
+        +get_config()
     }
     
     class WebAPI {
@@ -55,7 +59,7 @@ classDiagram
     }
     
     MetricsCollector --> DataStorage
-    AlertSystem --> DataStorage
+    Watchtower --> DataStorage
     WebAPI --> DataStorage
     WebAPI --> AlertSystem
 
@@ -65,27 +69,26 @@ classDiagram
 ```mermaid
 flowchart TD
     A[MetricsCollector] -->|Raw Metrics| B[DataStorage]
-    B -->|Stored Metrics| C[AlertSystem]
-    B -->|Query Results| D[WebAPI]
-    C -->|Alert Status| D
+    B -->|Stored Metrics| C[Watchtower]
+    C -->|Alert Notifications| D[WebAPI]
     E[(SQLite DB)] <-->|Read/Write| B
+    F[ConfigLoader] --> C
 ```
-
-*(I'm afraid to fail because of lack of time, so I try to keep it minimal)*
 
 ---
 ```mermaid
 sequenceDiagram
     participant MC as Metrics Collector
-    participant DS as Data Storage
-    participant AS as Alert System
-    participant API as Web API
-    
+    participant DB as Database Utility
+    participant WT as Watchtower
+    participant CFG as Config Loader
+
+    CFG->>WT: Load configurations
     loop Every 5 seconds
-        MC->>DS: Collect system metrics
-        DS->>DB: Store metrics
-        DS->>AS: Check alert rules
-        AS->>API: Send alert (if triggered)
+        MC->>DB: Collect system metrics
+        DB->>WT: Store metrics
+        WT->>WT: Check alerts
+        WT->>API: Send alert (if triggered)
     end
 ```
 
@@ -138,17 +141,12 @@ A thing to consider is the fact that SQLite doesn't have good async and high con
 - [**Factory**](https://refactoring.guru/design-patterns/factory-method) pattern will be used for creating and distributing objects for various metrics stucts.
 
 ## Front-end part
-In the front-end part user can observe the current metrics, check active alerts, and configure them in separate tabs.
+In the front-end part user can observe the current metrics, check and configure active alerts, and get logs of the triggered alerts.
 ```mermaid
-graph TD
-    A[Main Dashboard] --> B[Metrics Tab]
-    A --> C[Alerts Tab]
-    A --> D[Configuration Tab]
-    B --> E[CPU Metrics Grid]
-    B --> F[Memory Metrics Grid]
-    B --> G[Disk Metrics Grid]
+flowchart TD
+    A["Main Dashboard"] --> B["Metrics Tab"] & C["Alerts Tab"] & D["Logs"]
+    B --> E["CPU Metrics Charts"] & F["Memory Metrics Charts"] & G["Disk Metrics Chart"]
 ```
-> [I don't know if I should write it from zero or if I can use LLM instead, because if I write it from scratch, I doubt it will look beautiful in any way]
 
 
 ## SQL scheme
